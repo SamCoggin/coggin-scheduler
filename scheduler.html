@@ -871,7 +871,7 @@ var SNAP=null, DETAIL={};
      trello", mock approved). A job not planned yet is built with a stand-in day and person, drawn as "Not planned yet" and
      "Team not set", then put on the card once; the card remembers it (prodSheet) so it is never sent twice. Planning the job
      later replaces it with the real sheet. A card with nothing to make (no items from the CRM) is remembered as "none". */
-  var OVERVIEW_MARK="overview-2";   /* what a card remembers once its job overview is on. Raise the number when the overview page itself changes and every waiting card is redrawn once (20 Nov 2026: deep clean, photos, the Before you plan it band). card.html writes the same word. */
+  var OVERVIEW_MARK="overview-3";   /* what a card remembers once its job overview is on. Raise the number when the overview page itself changes and every waiting card is redrawn once (20 Nov 2026: deep clean, photos, the Before you plan it band). card.html writes the same word. */
   function nextWorkday(){ var d=new Date(); while(d.getDay()===0||d.getDay()===6) d.setDate(d.getDate()+1); return iso(d); }
   async function runUnplanned(){ if(UNPLANNED_RUN) return; UNPLANNED_RUN=true;
     try{ while(UNPLANNED_Q.length){ var j=UNPLANNED_Q.shift(); if(!j||!j.prep||j.prep.date) continue;
@@ -3353,9 +3353,13 @@ var SNAP=null, DETAIL={};
     /* EVERY ITEM IS DEEP CLEANED (Sam, 20 Nov 2026, on a real sheet: "Every is deep cleaned so no changes is misleading"). So the
        work always leads with it, and a line with nothing else reads "Deep clean" alone. A made to order line is new, so it does not. */
     function overviewWork(l){ var out=[], mtoLine=/made to order/i.test(String(l.attr_makeModel||l.label||"")), sent=function(t){ t=String(t||"").replace(/\s+/g," ").trim(); return t?t.charAt(0).toUpperCase()+t.slice(1).toLowerCase():""; };
-      if(!mtoLine) out.push("Deep clean");
+      /* RE-COVERED TO ORDER (Sam, 2 Dec 2026, Senator Evolve, red on the shelf and sold in black: "this what it needs is not correct").
+         The CRM flags the seat change as a re-cover when the product records a shelf seat colour. That line says so and has no deep
+         clean: the fabric is coming off. */
+      var recover=(Array.isArray(l.attr_changes)?l.attr_changes:[]).some(function(x){ return x&&x.reupholster; });
+      if(!mtoLine&&!recover) out.push("Deep clean");
       if(l.cut_down&&l.cut_down.to) out.push("Cut "+(l.cut_down.count?l.cut_down.count+" tops":"the top")+" down to "+l.cut_down.to);
-      (Array.isArray(l.attr_changes)?l.attr_changes:[]).forEach(function(x){ if(x&&x.label&&x.now) out.push(x.label+": "+x.now); });
+      (Array.isArray(l.attr_changes)?l.attr_changes:[]).forEach(function(x){ if(x&&x.label&&x.now) out.push(x.reupholster?"Reupholster "+String(x.label).toLowerCase()+": "+x.now+" (on the shelf: "+x.was+")":x.label+": "+x.now); });
       pickWork(l).forEach(function(t){ out.push(sent(String(t).replace(/\s*\(.*?\)\s*/g," "))); });
       if(l.spec_notes) out.push(String(l.spec_notes).trim());
       if(String(l.section||"")==="refurb"&&l.context) out.push(String(l.context).trim());
@@ -3479,7 +3483,7 @@ var SNAP=null, DETAIL={};
         doc.setFont("courier","bold"); doc.setFontSize(5.5); var locLines=loc?Math.min(2,doc.splitTextToSize(loc,16.5).length):0, locH=locLines?2.2+locLines*2.6:0;   // measured in the tag's own font, or a one-line tag was drawn two lines tall
         /* WHERE AND WHAT, ABOVE THE NAME; WHAT SALES SOLD IT AS, UNDER IT (Sam, 23 Oct 2026, mocks approved) */
         doc.setFont("helvetica","normal"); doc.setFontSize(7.5); mls=meta?doc.splitTextToSize(meta,INW-4):[];
-        var unsortedTag=!!(o.ws&&workshopUnsorted(l)); var whereH=(loc||l.sku||unsortedTag)?8.5:0, chTxt=chg.map(function(x){ return x.label+": "+x.now+" (was "+x.was+")"; }).join(" \u00b7 ");
+        var unsortedTag=!!(o.ws&&workshopUnsorted(l)); var whereH=(loc||l.sku||unsortedTag)?8.5:0, chTxt=chg.map(function(x){ return (x.reupholster?"Reupholster "+String(x.label).toLowerCase():x.label)+": "+x.now+" (was "+x.was+")"; }).join(" \u00b7 ");
         doc.setFont("helvetica","bold"); var chLines=chg.length?doc.splitTextToSize(chTxt,INW-4):[];
         var boxH=(mls.length||chLines.length)?3.6+chLines.length*3.5+mls.length*3.3+1.6:0;
         var textH=3+whereH+tls.length*4.2+boxH+(boxH?1.5:0)+(sls.length?sls.length*3.4+2:0)+3, leftH=42;
@@ -3519,7 +3523,7 @@ var SNAP=null, DETAIL={};
         if(boxH){ doc.setFillColor(243,244,246); doc.rect(INX-1,ty,INW+2,boxH,"F"); doc.setFillColor(17,17,17); doc.rect(INX-1,ty,0.8,boxH,"F");
           doc.setFont("helvetica","bold"); doc.setFontSize(4.8); doc.setTextColor(100); doc.text(fromSel?"MAKE IT \u00b7 AS ON THE FURNITURE SELECTION":"SPEC",INX+1.5,ty+2.6,{charSpace:0.15}); var yy=ty+2.6+3.3;
           if(chLines.length){ doc.setFontSize(7.5); doc.setTextColor(17); var oneLn=chLines.length===1;
-            if(oneLn){ var xx=INX+1.5; chg.forEach(function(x,ci){ var a1=(ci?" \u00b7 ":"")+x.label+": "+x.now+" "; doc.setFont("helvetica","bold"); doc.text(a1,xx,yy); xx+=doc.getTextWidth(a1); doc.setFont("helvetica","normal"); doc.setTextColor(140); var a2=x.was; doc.text(a2,xx,yy); var w2=doc.getTextWidth(a2); doc.setDrawColor(140); doc.setLineWidth(0.25); doc.line(xx,yy-0.9,xx+w2,yy-0.9); doc.setDrawColor(0); xx+=w2; doc.setTextColor(17); }); }
+            if(oneLn){ var xx=INX+1.5; chg.forEach(function(x,ci){ var a1=(ci?" \u00b7 ":"")+(x.reupholster?"Reupholster "+String(x.label).toLowerCase():x.label)+": "+x.now+" "; doc.setFont("helvetica","bold"); doc.text(a1,xx,yy); xx+=doc.getTextWidth(a1); doc.setFont("helvetica","normal"); doc.setTextColor(140); var a2=x.was; doc.text(a2,xx,yy); var w2=doc.getTextWidth(a2); doc.setDrawColor(140); doc.setLineWidth(0.25); doc.line(xx,yy-0.9,xx+w2,yy-0.9); doc.setDrawColor(0); xx+=w2; doc.setTextColor(17); }); }
             else { doc.setFont("helvetica","bold"); doc.text(chLines,INX+1.5,yy); }
             yy+=chLines.length*3.5; }
           doc.setFont("helvetica","normal"); doc.setFontSize(7.5); doc.setTextColor(80); if(mls.length) doc.text(mls,INX+1.5,yy); doc.setTextColor(0); ty+=boxH+1.5+2.4; }
