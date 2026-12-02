@@ -504,7 +504,7 @@
   <span class="acts">
     <button id="need" hidden title="Show only the jobs still missing operatives, time, travel or a vehicle">Outstanding</button><button id="guide" title="How to use the Scheduler" hidden>Guide</button><button id="actuals" title="Type in what came back on the day sheet: who did each job and the actual time" hidden>Enter day sheet</button><button id="timings" title="Planned against actual over the last four weeks" hidden>Timings</button>
     <span class="live" id="live" hidden title="Reads the cards every 10 seconds while this tab is visible, so another person's edits show within moments"><span class="dot"></span><b>Live</b><span class="u" id="upd"></span></span>
-    <button id="refresh" title="Read the board again now, to pull in edits made on the cards or in the CRM" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span id="refreshTxt">Refresh</span></button>
+    <button id="refresh" title="Read the board again now, to pull in edits made on the cards or in the Operating System" hidden><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg><span id="refreshTxt">Refresh</span></button>
     <button id="pdf" class="p" title="Download as a PDF file" hidden>Download schedule</button><button id="sheets" class="p" title="One page per operative for the day in view, to hand out in the morning and hand back at night" hidden>Job sheets</button>
   </span>
 </div>
@@ -1098,7 +1098,7 @@ var SNAP=null, DETAIL={};
     var veil=el("div","veil"); veil.onclick=function(e){ if(e.target===veil){ ACT_OPEN=null; ACT_DRAFT=null; render(); } };
     var m=el("div","modal wide"); var head=el("div","head"); var ht=el("div"); ht.style.flex="1"; ht.appendChild(el("h3",null,"Day sheet, "+niceDay(k))); ht.appendChild(el("div","sub","Type in what came back on the sheet: who did each job and the actual time each. Planned is filled in, so change only what was different.")); head.appendChild(ht);
     var cl=el("button","close","Close"); cl.onclick=function(){ ACT_OPEN=null; ACT_DRAFT=null; render(); }; head.appendChild(cl); m.appendChild(head);
-    if(!CRM_KEY){ var hx=el("div","hint far","The CRM key is not set on this board, so nothing can be saved."); hx.style.padding="16px 24px"; hx.style.margin="0"; m.appendChild(hx); veil.appendChild(m); return veil; }
+    if(!CRM_KEY){ var hx=el("div","hint far","The Operating System key is not set on this board, so nothing can be saved."); hx.style.padding="16px 24px"; hx.style.margin="0"; m.appendChild(hx); veil.appendChild(m); return veil; }
     if(!parts.length) var hx=el("div","hint","Nothing was booked on this day."); hx.style.padding="16px 24px"; hx.style.margin="0"; m.appendChild(hx);
     ACT_DRAFT.rows.forEach(function(r){ var row=el("div","actrow"+(r.not_done?" nd":""));
       var c1=el("div"); c1.appendChild(el("b",null,r.p.title)); c1.appendChild(el("small",null,r.p.sub+" · planned "+(r.p.who.length?r.p.who.map(function(w){return w.split(" ")[0];}).join(", "):"nobody")+(r.p.mins!=null?", "+fmt(r.p.mins)+(r.p.who.length>1?" each":""):""))); row.appendChild(c1);
@@ -1875,7 +1875,7 @@ var SNAP=null, DETAIL={};
       if(tm) tm.brk.forEach(function(x){ brkRow(x); }); });
     tl.appendChild(legRow(ordered.length)); lastBrk.forEach(function(x){ brkRow(x,", on the way back"); }); var nb=el("div","rnode"); var nbt=el("div","top"); nbt.appendChild(el("span","nm","Back at Forton")); nbt.appendChild(el("span","t",back!=null?clock(back):"")); nb.appendChild(nbt); tl.appendChild(nb);
     m.appendChild(tl);
-    var lk=el("div","row"); var lkb=el("button","p","Look up travel"); var canLook=pts.every(Boolean)&&!!CRM_KEY; lkb.disabled=!canLook; lkb.title=canLook?"Road time for each leg from the postcodes, plus a fifth for traffic":(!CRM_KEY?"The board needs its CRM key first":"Every stop needs a postcode on its card");
+    var lk=el("div","row"); var lkb=el("button","p","Look up travel"); var canLook=pts.every(Boolean)&&!!CRM_KEY; lkb.disabled=!canLook; lkb.title=canLook?"Road time for each leg from the postcodes, plus a fifth for traffic":(!CRM_KEY?"The board needs its Operating System key first":"Every stop needs a postcode on its card");
     // THE QUICKEST ORDER (Sam, 2 Oct 2026: "make it pick the quickest order"). Look up travel asks for the road time
     // between every pair of stops, tries every order that the time windows allow, and keeps the one with the least
     // driving. A stop that cannot meet its Finish by in any order is put where it is least late. Swap with next still
@@ -1899,7 +1899,7 @@ var SNAP=null, DETAIL={};
         var moved=best.idx.some(function(v,i){return v!==i;});
         setRL({legs:legs,order:best.idx.map(function(i){return ordered[i].id;}),miles:mls,source:src,picked:tryAll?(moved?"moved":"kept"):""}); r.keys.forEach(function(kk){ delete ROUND_DRIVE[kk]; }); render();
       }).catch(function(e){ lkb.disabled=false; lkb.textContent="Look up travel"; var old=lk.querySelector(".hint.far"); if(old) lk.removeChild(old); lk.appendChild(el("span","hint far","Could not look the travel up. "+String(e&&e.message||e).replace(/\.?$/,".")+" Type the legs for now.")); }); };
-    lk.appendChild(lkb); lk.appendChild(el("span","hint",RL.source&&tot!=null?((RL.picked==="moved"?"Put in the quickest order. ":RL.picked==="kept"?"Already in the best order. ":"")+(RL.source==="google"?"Looked up on Google":"Looked up on OpenStreetMap")+", plus a fifth for traffic. Type over any leg. Breaks are on the clock, 15 min near 10:00 and 30 min near 12:00."):(canLook?(ordered.length>1&&ordered.length<=7?"Picks the quickest order that keeps every time window, then times each leg plus a fifth for traffic.":"Road time for each leg, plus a fifth for traffic. Or type the legs."):(!CRM_KEY?"Needs the board's CRM key. Type the legs instead.":"A stop has no postcode on its card. Type the legs instead.")))); m.appendChild(lk);
+    lk.appendChild(lkb); lk.appendChild(el("span","hint",RL.source&&tot!=null?((RL.picked==="moved"?"Put in the quickest order. ":RL.picked==="kept"?"Already in the best order. ":"")+(RL.source==="google"?"Looked up on Google":"Looked up on OpenStreetMap")+", plus a fifth for traffic. Type over any leg. Breaks are on the clock, 15 min near 10:00 and 30 min near 12:00."):(canLook?(ordered.length>1&&ordered.length<=7?"Picks the quickest order that keeps every time window, then times each leg plus a fifth for traffic.":"Road time for each leg, plus a fifth for traffic. Or type the legs."):(!CRM_KEY?"Needs the board's Operating System key. Type the legs instead.":"A stop has no postcode on its card. Type the legs instead.")))); m.appendChild(lk);
     // NEARBY, OTHER DAYS: site jobs in the next six weeks within twenty road miles of a stop, so they can ride along
     var nbSec=el("div","sec"); nbSec.appendChild(el("div","k","Nearby, other days")); var nbBody=el("div","hint","Finding postcodes…"); nbSec.appendChild(nbBody); m.appendChild(nbSec);
     (function(){ var horizon=iso(addDays(new Date(k+"T12:00"),42)); var pool=allJobs().filter(function(j){ return j.site&&!(j.contractor&&!j.who.length)&&j.date!==k&&j.date>=k&&j.date<=horizon&&r.stops.indexOf(j)<0; });
@@ -1943,7 +1943,7 @@ var SNAP=null, DETAIL={};
     van:"The load worked out from the items on the card, in cubic metres and kilos, against a "+VAN_M3+" cubic metre Luton and its payload. Overtype it if the crew know better. Two Lutons on the fleet; a vehicle off the road is marked in the Routes view and extra vehicles are hired in.",
     routes:"Combine Trips finds jobs booked for later that are near a stop already going out this week, and says what it takes to put them on the same vehicle. Below it, where the week's transport jobs are. Each round is drawn from Forton in its day's colour. Nearby jobs on other days could join a round if there is room in the vehicle and production is done.",
     vehicle:"Which vehicle goes. Our two Lutons, or a hire when the load needs more than a Luton or both vehicles are out. A hire is a job in itself: put the supplier and reference on it and tick Booked, and it nags from five working days out until you do.",
-    tally:"What went on recycling today: the minutes spent on it and the units processed, off the tally sheet. A unit is one item of any kind. The target is 100 units for a full day, scaled to the minutes entered. Saved to the CRM as you type.",
+    tally:"What went on recycling today: the minutes spent on it and the units processed, off the tally sheet. A unit is one item of any kind. The target is 100 units for a full day, scaled to the minutes entered. Saved to the Operating System as you type.",
     qc:"Quality check before a job goes out. Trello ticks it when the checklist on the card is complete. Sign it off here when the workshop has checked the job, with who checked it. It clears Not QC'd on the card and in Outstanding.",
     happened:"Filled in after the day. Actual time, who went and a note, or Did not go and why. The Manager view compares actual time with the standard, so the standards can be corrected from real jobs.",
     slot:"A customer or courier collecting from Forton. Customer arrives after is the earliest they said they will come. Loaded and ready by is when it must be picked, checked and by the door. Someone has to be at Forton for it, so it takes operatives and time like any other labour job.",
@@ -2001,7 +2001,7 @@ var SNAP=null, DETAIL={};
     // A HELD CARD OPENS ITS DEAL (Sam, 17 Sep 2026: "do the same on the scheduler held cards"): a new tab on
     // the deal's Operations tab, or the donation, where the date is confirmed.
     if(j.isHold){ c.className+=" hold"; var hid=String(j.id||"").replace(/^hold:/,""), hurl=/^donation:/.test(hid)?"https://crm.coggin-sos.co.uk/donations?donation="+encodeURIComponent(hid.replace(/^donation:/,"")):"https://crm.coggin-sos.co.uk/pipeline?deal="+encodeURIComponent(hid)+"&tab=operations";
-      c.title="Open in the CRM"; c.style.cursor="pointer"; c.onclick=function(e){ if(e) e.stopPropagation(); window.open(hurl,"_blank","noopener"); }; var bx=ft.querySelector(".bdg"); if(bx) ft.removeChild(bx); return c; }
+      c.title="Open in the Operating System"; c.style.cursor="pointer"; c.onclick=function(e){ if(e) e.stopPropagation(); window.open(hurl,"_blank","noopener"); }; var bx=ft.querySelector(".bdg"); if(bx) ft.removeChild(bx); return c; }
     // A JOB'S WARNING SITS ON ITS OWN CARD (Sam, 1 Oct 2026: two "customer collecting with no time" warnings sat in
     // Transport although the jobs are Labour Operations, "I would also rather see this in the job card"). The job's
     // main card carries it; a job only in production that day carries it on the production card.
@@ -2162,9 +2162,9 @@ var SNAP=null, DETAIL={};
     // save, so the struck-through vehicle on jobs, the one-vehicle warning and the CRM capacity strip all follow.
     var fleet=el("div","fleet"); fleet.appendChild(el("b",null,"Vehicles"));
     VEHICLES.forEach(function(v){ var dn=vanDown(v.reg,k), off=VANS_OFF.indexOf(v.reg)>=0;
-      if(dn){ var bd=el("button","off",v.reg+": off the road, "+dn.reason+(dn.to?", back "+niceDay(iso(addDays(new Date(dn.to+"T12:00"),1))):"")); bd.title="Set on the Vehicles page in the CRM"+(dn.note?": "+dn.note:"")+". Put it back there."; bd.disabled=true; fleet.appendChild(bd); return; }
-      var bt=el("button",off?"off":"on",v.reg+": "+(off?"off the road":"on the road")); bt.title=off?"Put "+v.reg+" back on the road":"Take "+v.reg+" off the road for now. For a breakdown or a service with dates, use the Vehicles page in the CRM."; bt.onclick=function(){ if(off) VANS_OFF=VANS_OFF.filter(function(r){return r!==v.reg;}); else VANS_OFF.push(v.reg); persist(); render(); }; fleet.appendChild(bt); });
-    fleet.appendChild(el("span","hint",vansOnRoad(k)+" of "+VEHICLES.length+" on the road today. A job on a van that is off is flagged. Dated downtime comes from the CRM's Vehicles page."));
+      if(dn){ var bd=el("button","off",v.reg+": off the road, "+dn.reason+(dn.to?", back "+niceDay(iso(addDays(new Date(dn.to+"T12:00"),1))):"")); bd.title="Set on the Vehicles page in the Operating System"+(dn.note?": "+dn.note:"")+". Put it back there."; bd.disabled=true; fleet.appendChild(bd); return; }
+      var bt=el("button",off?"off":"on",v.reg+": "+(off?"off the road":"on the road")); bt.title=off?"Put "+v.reg+" back on the road":"Take "+v.reg+" off the road for now. For a breakdown or a service with dates, use the Vehicles page in the Operating System."; bt.onclick=function(){ if(off) VANS_OFF=VANS_OFF.filter(function(r){return r!==v.reg;}); else VANS_OFF.push(v.reg); persist(); render(); }; fleet.appendChild(bt); });
+    fleet.appendChild(el("span","hint",vansOnRoad(k)+" of "+VEHICLES.length+" on the road today. A job on a van that is off is flagged. Dated downtime comes from the Operating System's Vehicles page."));
     pl.appendChild(fleet); b.appendChild(pl);
     layerSync(); var mo=ACT_OPEN?actualsModal():TIMINGS_OPEN?timingsModal():openRound?roundModal():openOp?opModal():modal(); if(mo){ var mbox=mo.querySelector&&mo.querySelector(".modal"), lst=layerStrip(); if(mbox&&lst) mbox.insertBefore(lst,mbox.firstChild); document.body.appendChild(mo); if(window.__keepScroll) mo.scrollTop=window.__keepScroll; }
     $("#prev").onclick=function(){ var x=new Date(dayCur+"T12:00"); x.setDate(x.getDate()-1); dayCur=iso(x); render(); };
@@ -2388,7 +2388,7 @@ var SNAP=null, DETAIL={};
       $("#prev").onclick=function(){}; $("#next").onclick=function(){}; return; }
     var head=el("div"); head.style.display="flex"; head.style.justifyContent="space-between"; head.style.alignItems="baseline"; head.appendChild(el("h2",null,"Allocated time against the standard")); var lock=el("button","close","Lock"); lock.onclick=function(){ mgrOpen=false; try{ sessionStorage.removeItem("cg-mgr"); }catch(e){} render(); }; head.appendChild(lock); box.appendChild(head);
     box.appendChild(el("div","sub","Every job with time allocated, from four weeks back to six weeks ahead. Work is the time per operative times the operatives on it. The standard comes from the items on the card."));
-    var kb=el("div","pin"); kb.appendChild(el("span","sub","CRM link for held dates:")); var ki=el("input"); ki.type="password"; ki.value=CRM_KEY; ki.placeholder="paste the key"; ki.style.letterSpacing="0"; ki.style.width="260px"; ki.setAttribute("aria-label","CRM key"); var ks=el("button",null,"Save"); ks.onclick=function(){ CRM_KEY=ki.value.trim(); persist(); t.get("board","shared","sched",{}).then(function(){ location.reload(); }); }; kb.appendChild(ki); kb.appendChild(ks); kb.appendChild(el("span","sub",CRM_KEY?"Linked: held dates show as ghost cards.":"Not linked. Paste the SCHEDULER_KEY from Base44 secrets.")); box.appendChild(kb);
+    var kb=el("div","pin"); kb.appendChild(el("span","sub","Operating System link for held dates:")); var ki=el("input"); ki.type="password"; ki.value=CRM_KEY; ki.placeholder="paste the key"; ki.style.letterSpacing="0"; ki.style.width="260px"; ki.setAttribute("aria-label","Operating System key"); var ks=el("button",null,"Save"); ks.onclick=function(){ CRM_KEY=ki.value.trim(); persist(); t.get("board","shared","sched",{}).then(function(){ location.reload(); }); }; kb.appendChild(ki); kb.appendChild(ks); kb.appendChild(el("span","sub",CRM_KEY?"Linked: held dates show as ghost cards.":"Not linked. Paste the SCHEDULER_KEY from Base44 secrets.")); box.appendChild(kb);
     var from=iso(addDays(TODAY,-28)), to=iso(addDays(TODAY,42)), rows=[], perOp={};
     TEAM.forEach(function(w){ perOp[w]={alloc:0,std:0,jobs:0}; });
     JOBS.forEach(function(j){
@@ -2975,7 +2975,7 @@ var SNAP=null, DETAIL={};
   // The automatic sheet that goes on the Trello card when a plan is saved is not a download and still goes on, with
   // "not loaded" in the slot, because a card with no sheet is worse than a card with a slot to redo.
   var PICK_STRICT=false;
-  function photosFailedStop(){ var n=Object.keys(PICK_FAIL).length; if(n&&PICK_STRICT) throw new Error(n+(n===1?" photo":" photos")+" did not load from the CRM, so nothing was downloaded. Press the button again to try "+(n===1?"it":"them")+" once more."); }
+  function photosFailedStop(){ var n=Object.keys(PICK_FAIL).length; if(n&&PICK_STRICT) throw new Error(n+(n===1?" photo":" photos")+" did not load from the Operating System, so nothing was downloaded. Press the button again to try "+(n===1?"it":"them")+" once more."); }
   function fetchPickPhoto(url){ return fetch(url).then(function(x){ if(!x.ok) throw new Error(x.status); return x.blob(); }).then(function(b){ return new Promise(function(res,rej){
       var u=URL.createObjectURL(b), im=new Image(); im.onload=function(){ try{ var mx=600, sc=Math.min(1,mx/Math.max(im.width,im.height)), c=document.createElement("canvas"); c.width=Math.max(1,Math.round(im.width*sc)); c.height=Math.max(1,Math.round(im.height*sc));
         var g=c.getContext("2d"); g.fillStyle="#fff"; g.fillRect(0,0,c.width,c.height); g.drawImage(im,0,0,c.width,c.height); PICK_IMG[url]={d:c.toDataURL("image/jpeg",0.82),w:c.width,h:c.height}; URL.revokeObjectURL(u); res(); }catch(e){ rej(e); } };
@@ -3400,7 +3400,7 @@ var SNAP=null, DETAIL={};
         if(!((r.ph1&&img(r.ph1,L,y+2,PWd,PHt))||(r.ph2&&img(r.ph2,L,y+2,PWd,PHt)))) noPhoto(L,y+2,PWd,PHt,r.ph1||r.ph2);
         doc.setFont("helvetica","bold"); doc.setFontSize(10); doc.text(String(r.q),QX,y+6); doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text(il,IX,y+6); doc.text(wl,WX,y+6);
         y+=h; doc.setDrawColor(215); doc.setLineWidth(0.2); doc.line(L,y,L+W,y); doc.setDrawColor(0); });
-      if(!rowsOf.length){ doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text("No items have come through from the CRM for this job yet.",L,y+5); y+=8; } };
+      if(!rowsOf.length){ doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.text("No items have come through from the Operating System for this job yet.",L,y+5); y+=8; } };
     kit.production=function(o){
       if(o.unplanned) return kit.overview(o);
       var CWs=[16,14,16,14], CX=[L+W-60,L+W-44,L+W-28,L+W-14], NX=L+27, NW=(L+W-60)-NX-3, INX=L+49, INW=(L+W-60)-INX-3;   /* the item text sits right of the big photo; part rows keep NX (Sam, 23 Oct 2026, option A) */
@@ -3826,7 +3826,7 @@ var SNAP=null, DETAIL={};
         var shortJob=function(r){ if(!(r&&r.ok&&r.lines)) return "all"; var bad=Object.keys(r.lines).filter(function(id){ var e=r.lines[id]||{}, jj=JOBS.filter(function(x){ return x.id===id; })[0]; return !!e.error||(!!(jj&&(jj.prep||jj.donePrep))&&/(^|\s-\s)[0-9A-Z]{6}(\s-\s|$)/.test(String(jj.title||""))&&!e.ref&&!(e.lines||[]).length); }); return bad.length?bad:null; };
         var res=null; for(var tr=0;tr<4&&(tr===0||shortJob(res));tr++){ if(tr) await new Promise(function(r){ setTimeout(r,1500*tr); });
           res=await fetch(CRM_PICKING_URL,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({key:CRM_KEY,action:"lines",cards:cards})}).then(function(x){ return x.json(); }).catch(function(){ return null; }); }
-        var stillBad=shortJob(res); if(stillBad){ var who=stillBad==="all"?"":stillBad.map(function(id){ var jj=JOBS.filter(function(x){ return x.id===id; })[0]; return jj?(jj.title.split(" - ").slice(1).join(" - ")||jj.title):""; }).filter(Boolean).join(", "); throw new Error("The item list did not load from the CRM"+(who?" for "+who:"")+". Wait a minute and press Job sheet again."); }
+        var stillBad=shortJob(res); if(stillBad){ var who=stillBad==="all"?"":stillBad.map(function(id){ var jj=JOBS.filter(function(x){ return x.id===id; })[0]; return jj?(jj.title.split(" - ").slice(1).join(" - ")||jj.title):""; }).filter(Boolean).join(", "); throw new Error("The item list did not load from the Operating System"+(who?" for "+who:"")+". Wait a minute and press Job sheet again."); }
         if(res&&res.ok&&res.lines){ PICK={}; Object.keys(res.lines).forEach(function(id){ var e=res.lines[id]; var all=e.lines||[], legL=all.filter(isPartLine); all.forEach(function(l){ if(!isPartLine(l)&&legL.length&&/desk/i.test(String(l.headerCustomer||""))) l._legs=legL[0]; }); var _u0=0, pk=pickedOf(id), jj=JOBS.filter(function(x){return x.id===id;})[0], multi=!!(jj&&jj.prep&&jj.prep.date);   // every production line gets Finished today, one day or many (2 Oct 2026, the Alcove Booth line had none)
             var deskU=0, deskLeft=0; all.forEach(function(l){ if(isPartLine(l)||!/desk/i.test(String(l.headerCustomer||""))) return; var c=pickCount(pk,l); deskU+=c.q; deskLeft+=Math.max(0,c.q-c.p); });
             var left=[]; all.forEach(function(l){ var c=pickCount(pk,l), rem=c.q-c.p;
@@ -4143,7 +4143,7 @@ var SNAP=null, DETAIL={};
     var rail=el("div","list rail"); var rh=el("h2"); rh.appendChild(el("span",null,"Needs a decision")); rh.appendChild(el("span",null,(ISSUES.length+TOPLAN.length+TORECORD.length+REQUESTS.length)?String(ISSUES.length+TOPLAN.length+TORECORD.length+REQUESTS.length):"none")); rail.appendChild(rh);
     var rc=el("div","cards"); if(!ISSUES.length&&!TOPLAN.length&&!TORECORD.length&&!REQUESTS.length) rc.appendChild(el("div","hint","Nothing needs a decision this week."));
     // DATE REQUESTS (Sam, 14 Sep 2026: "how does this notify operations?"). Asked on the CRM, unanswered, listed here where operations plan. Press one to open the record on the CRM.
-    var railItems=[]; if(REQUESTS.length){ railItems.push({sep:REQUESTS.length+(REQUESTS.length===1?" date request":" date requests")}); REQUESTS.forEach(function(r){ railItems.push({req:true,title:r.title,url:r.url,amber:true,text:(r.type==="required"&&r.date?"Asks for "+niceDay(r.date):"Asks for the next available slot")+", "+(r.movement||"job").toLowerCase()+(r.service?" ("+r.service+")":"")+"."+(r.note?" "+r.note:"")+" Hold a date on the CRM."}); }); }
+    var railItems=[]; if(REQUESTS.length){ railItems.push({sep:REQUESTS.length+(REQUESTS.length===1?" date request":" date requests")}); REQUESTS.forEach(function(r){ railItems.push({req:true,title:r.title,url:r.url,amber:true,text:(r.type==="required"&&r.date?"Asks for "+niceDay(r.date):"Asks for the next available slot")+", "+(r.movement||"job").toLowerCase()+(r.service?" ("+r.service+")":"")+"."+(r.note?" "+r.note:"")+" Hold a date on the Operating System."}); }); }
     // NEEDS PLANNING AND LATE PRODUCTION LEAD (week view mock, 1 Oct 2026), the same lines as the Day view's production cards
     var wkEnd=iso(addDays(mon,4)), PLANQ=[], LATEQ=[];
     JOBS.forEach(function(j){ var st=prodStatus(j); if(!st) return;
@@ -4186,7 +4186,7 @@ var SNAP=null, DETAIL={};
             var upd=function(){ var next=SHRED_MATERIALS.map(function(mm){ if(mm===m) return {material:m,cages:Number(ci.value)||0,kg:Number(ki.value)||0}; var o=sh.filter(function(x){return x.material===mm;})[0]; return o?{material:mm,cages:o.cages||0,kg:o.kg||0}:null; }).filter(function(x){return x&&(x.cages||x.kg);}); saveTally(dayCur,w,t.units,t.notes||"",next); render(); };
             ci.onchange=upd; ki.onchange=upd; rowm.appendChild(ci); rowm.appendChild(ki); form.appendChild(rowm); });
           tk.appendChild(form); } });
-      if(!CRM_KEY) tk.appendChild(el("span","low","Paste the CRM key in the Manager view to save the tally.")); b.appendChild(tk); }
+      if(!CRM_KEY) tk.appendChild(el("span","low","Paste the Operating System key in the Manager view to save the tally.")); b.appendChild(tk); }
     layerSync(); var mo=ACT_OPEN?actualsModal():TIMINGS_OPEN?timingsModal():openRound?roundModal():openOp?opModal():modal(); if(mo){ var mbox=mo.querySelector&&mo.querySelector(".modal"), lst=layerStrip(); if(mbox&&lst) mbox.insertBefore(lst,mbox.firstChild); document.body.appendChild(mo); if(window.__keepScroll) mo.scrollTop=window.__keepScroll; }
     $("#prev").onclick=function(){week--;render();}; $("#next").onclick=function(){week++;render();};
   }
@@ -4199,7 +4199,7 @@ var SNAP=null, DETAIL={};
   var AUTO=true;
   var REFRESHING=false, POLL_EVERY=10000, CRM_EVERY_TICKS=6, TICK=0;
   var PENDING_SNAP=null, FOREIGN=null, SEEN_FOREIGN={};   // a change to the job on screen, waiting for the person to choose
-  var SCHED_VERSION="24 Nov 11:23:24";   /* bumped on every push: shows which version is running and which built a sheet (Sam, 22 Oct 2026, "still not live?!") */
+  var SCHED_VERSION="2 Dec 23:38:06";   /* bumped on every push: shows which version is running and which built a sheet (Sam, 22 Oct 2026, "still not live?!") */
   /* A NEWER SCHEDULER RELOADS ITSELF (Sam, 22 Oct 2026, a sheet built from a window opened before the push). Checked every two
      minutes and before any sheet is built; a reload waits while an editor is open. */
   function liveVersion(){ return fetch("./scheduler.html?vc="+Date.now(),{cache:"no-store"}).then(function(r){ return r.ok?r.text():""; }).then(function(t){ var m=/SCHED_VERSION\s*=\s*"([^"]+)"/.exec(t||""); return m?m[1]:""; }).catch(function(){ return ""; }); }
@@ -4268,7 +4268,7 @@ var SNAP=null, DETAIL={};
         loadBoard({raw:msg.raw||{}}).then(function(snap){ buildFromSnap(snap); seedSaved(); oj=JOBS.filter(function(j){return j.id===msg.open;})[0];
           if(!oj) throw new Error("This card is not a job the Scheduler knows yet. Does it have a due date and a list the Scheduler reads?");
           if(!oj.prep) throw new Error("This card has no production part, so there is no production sheet for it.");
-          if(!CRM_KEY) throw new Error("The CRM key is not on the board yet, so the sheet cannot be read or attached.");
+          if(!CRM_KEY) throw new Error("The Operating System key is not on the board yet, so the sheet cannot be read or attached.");
           var planned=!!(oj.prep.date&&oj.prep.who&&oj.prep.who.length); was=oj.prep;
           if(!planned){ oj.prep=Object.assign({},was,{date:nextWorkday(),start:null,who:[TEAM[0]],mins:DAY_MINS}); UNPLANNED=oj.id; }
           var k=daysOf(oj.prep)[0]||oj.prep.date;
