@@ -4267,6 +4267,9 @@ var SNAP=null, DETAIL={};
         var oj=null, was=null;
         loadBoard({raw:msg.raw||{}}).then(function(snap){ buildFromSnap(snap); seedSaved(); oj=JOBS.filter(function(j){return j.id===msg.open;})[0];
           if(!oj) throw new Error("This card is not a job the Scheduler knows yet. Does it have a due date and a list the Scheduler reads?");
+          /* THE OPERATIONS TRANSFER LIST TAKES THE JOB OVERVIEW TOO (Sam, 10/12/2026: "it wont add the job overview?"). A card
+             handed over is not planned yet, so it gets the same unplanned production part a Not Started card has, here only. */
+          if(!oj.prep&&oj.stageLabel==="Handed over, not planned"){ oj.prep={who:[],mins:null,start:null,date:null,job:oj,isPrep:true}; if(!oj.prodDue&&typeof productionDueFor==="function") oj.prodDue=productionDueFor(oj.labels||[],oj.date); }
           if(!oj.prep) throw new Error("This card has no production part, so there is no production sheet for it.");
           if(!CRM_KEY) throw new Error("The Operating System key is not on the board yet, so the sheet cannot be read or attached.");
           var planned=!!(oj.prep.date&&oj.prep.who&&oj.prep.who.length); was=oj.prep;
