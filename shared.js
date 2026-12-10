@@ -194,7 +194,10 @@ var WORKSHOP_LISTS=/Workshop Jobs - (Not Started|In-progress)/;
 // Operations - Planning showed no Production block). A card waiting in New Jobs or Transfer to Job Board has
 // not been made yet, so its Production block and badge show there too when its Parts say Production: yes.
 var NEW_JOB_LISTS=/^(New Jobs|Transfer to Job Board)$/i;
-function isWorkshopList(listName,desc){ var n=String(listName||"").trim(); if(WORKSHOP_LISTS.test(n)) return true; return NEW_JOB_LISTS.test(n)&&partsOf(desc||"").production; }
+// THE OPERATIONS TRANSFER LIST CARRIES THE JOB OVERVIEW TOO (Sam, 10/12/2026: "I need to be able to add the job overview in
+// this list not just the not started list"). A card there is a job handed to operations, so its back shows the sheet button.
+var TRANSFER_LISTS=/^Operations Transfer List$/i;
+function isWorkshopList(listName,desc){ var n=String(listName||"").trim(); if(WORKSHOP_LISTS.test(n)||TRANSFER_LISTS.test(n)) return true; return NEW_JOB_LISTS.test(n)&&partsOf(desc||"").production; }
 var READY_LIST=/Workshop Jobs - Ready/;
 // QC evidence is the card checklist (photos, labels): all items ticked
 function qcDone(badges){ return !!(badges&&badges.checkItems>0&&badges.checkItemsChecked>=badges.checkItems); }
